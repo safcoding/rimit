@@ -1,6 +1,7 @@
 package com.rimworld;
 
 import java.io.IOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -19,24 +20,35 @@ import org.w3c.dom.Element;
 public class Main {
     public static void main(String[] args) {
         Path steamMods = Path.of("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100");
-        Path rimMod = Path.of("2194472657","About", "About.xml");
-        Path fullPath = steamMods.resolve(rimMod);
+        //Path rimMod = Path.of("2194472657","About", "About.xml");
+        //Path fullPath = steamMods.resolve(rimMod);
 
-        if (Files.exists(fullPath)){
-            System.out.println("Located About.xml at "+ fullPath);
+        if (Files.exists(steamMods)){;
+            System.out.println("Located workshop directory at "+ steamMods);
         } else {
-            System.out.println("Unable to find file at " + fullPath);
+            System.out.println("Unable to locate workshop directory");
             System.exit(0);
         }
 
-        try {
-            System.out.println(getMod(readXML(fullPath)));
+        List<Mod> allMods = new ArrayList<>();
+
+        try (DirectoryStream<Path> modDir = Files.newDirectoryStream(steamMods)){
+            //System.out.println(getMod(readXML(fullPath)));
+                for (Path modFolder : modDir){
+                    Path aboutXml = modFolder.resolve("About").resolve("About.xml");
+
+                    if (Files.exists(aboutXml)) {
+                        Mod mod = getMod(readXML(aboutXml));
+                        allMods.add(mod);
+                    }
+                }
+                System.out.println(allMods);
+
         } catch (Exception e){
             e.printStackTrace();
         }
     }
 
-    // Pass a path to the XML file, then reads the mod name at the top
     public static Document readXML(Path modPath) throws Exception{
             DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
             DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
@@ -67,20 +79,27 @@ public class Main {
                 dependencies.add(packageId);
             }
         } else {
-            System.out.println("No dependencies detected");
+            System.out.println("No dependencies detected (" + name + ")");
         }
         return new Mod(name, modPacakgeId, dependencies);
     }
 }
 
-
 /*
-1. store the fetched thingies into an object
-    a. name
-    b. description (optional)
-    c. dependencies to load before
+1. store the fetched thingies into an object                    ✅
+    a. name                                                     ✅
+    b. description (optional) -> did packageId 
+    c. dependencies to load before                              ✅
 
 2. put the objects in an array? is an array suitable?
+    a. Make it go thru the mod folder                           ✅
+    b. Make an Arraylist to store modlist                       ✅
+
+2a. configure maven for this project                            ✅
+
+
+
 3. sort?
-    a. i have no idea how they sort the mods rn
+    ?. i have no idea how they sort the mods rn
+    ?. Make a HashMap to index mod so sorting is faster (but y?) 
 */ 
