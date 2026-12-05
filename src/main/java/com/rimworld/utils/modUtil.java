@@ -53,19 +53,26 @@ public class modUtil {
     }
 
     /*
-1. Set up: For each mod, count its dependencies. Also record which mods depend on it.
-2. Process: Put zero-dependency mods in the queue. Take one out, append it to the sorted list, then reduce the counts of the mods that depend on it. When one of those counts reaches zero, add that mod to the queue.
-For example, if A has no dependencies, B depends on A, and C depends on B, the queue starts as [A]. Processing A makes B ready; processing B makes C ready.
-
-Every mod taken out of the queue goes into the sorted list. The queue is for ready mods waiting to be processed; the sorted list is the result. 
-*/
+     * 1. Set up: For each mod, count its dependencies. Also record which mods
+     * depend on it.
+     * 2. Process: Put zero-dependency mods in the queue. Take one out, append it to
+     * the sorted list, then reduce the counts of the mods that depend on it. When
+     * one of those counts reaches zero, add that mod to the queue.
+     * For example, if A has no dependencies, B depends on A, and C depends on B,
+     * the queue starts as [A]. Processing A makes B ready; processing B makes C
+     * ready.
+     * 
+     * Every mod taken out of the queue goes into the sorted list. The queue is for
+     * ready mods waiting to be processed; the sorted list is the result.
+     */
     public static void sortMods(List<ModData> allMods) {
         Map<String, ModData> modsById = appendMap(allMods);
 
         Map<String, Integer> unmetDependenciesCount = new HashMap<>();
         Map<String, List<String>> modsWaitingOn = new HashMap<>();
 
-        for (String modId : modsById.keySet()){ //initialize every mod with a list of dependents and prerequisite mods needed
+        for (String modId : modsById.keySet()) { // initialize every mod with a list of dependents and prerequisite mods
+                                                 // needed
             unmetDependenciesCount.put(modId, 0);
             modsWaitingOn.put(modId, new ArrayList<>());
         }
@@ -77,13 +84,13 @@ Every mod taken out of the queue goes into the sorted list. The queue is for rea
 
             for (String prereqMod : prereqModList) {
                 if (modsById.containsKey(prereqMod)) {
-                    int currentCount =  unmetDependenciesCount.get(currentModId);
-                    unmetDependenciesCount.put(currentModId,currentCount + 1);
+                    int currentCount = unmetDependenciesCount.get(currentModId);
+                    unmetDependenciesCount.put(currentModId, currentCount + 1);
                     modsWaitingOn.get(prereqMod).add(currentModId);
                 }
             }
         }
-    }   
+    }
 
     private static Map<String, ModData> appendMap(List<ModData> allMods) {
         int modsWithoutPackageId = 0;
