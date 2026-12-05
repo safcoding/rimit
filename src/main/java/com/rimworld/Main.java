@@ -4,7 +4,9 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.rimworld.data.ModData;
 import com.rimworld.utils.modUtil;
@@ -12,13 +14,6 @@ import com.rimworld.utils.modUtil;
 public class Main {
     public static void main(String[] args) {
         Path steamMods = Path.of("C:/Program Files (x86)/Steam/steamapps/workshop/content/294100");
-
-        if (Files.exists(steamMods)){;
-            System.out.println("Located workshop directory at "+ steamMods);
-        } else {
-            System.out.println("Unable to locate workshop directory");
-            System.exit(0);
-        }
 
         List<ModData> allMods = new ArrayList<>();
 
@@ -31,7 +26,26 @@ public class Main {
                         allMods.add(mod);
                     }
                 }
+
+                Map<String, ModData> modsById = new HashMap<>();
+                for (ModData mod : allMods) {
+                    if (mod.packageId() == null || mod.packageId().isBlank()) {
+                        System.out.println("Cannot index mod without a package ID: " + mod.name());
+                        continue;
+                    }
+
+                    ModData previous = modsById.putIfAbsent(mod.packageId(), mod);
+                    if (previous != null) {
+                        throw new IllegalStateException(
+                            "Duplicate package ID '" + mod.packageId() + "' found for '"
+                                + previous.name() + "' and '" + mod.name() + "'"
+                        );
+                    }
+                }
+
+                System.out.println("Indexed " + modsById.size() + " mods by package ID.");
                 System.out.println(allMods);
+                System.out.println(modsById);
 
         } catch (Exception e){
             e.printStackTrace();

@@ -20,8 +20,9 @@ public class modUtil {
     Node modNameNode = doc.getElementsByTagName("name").item(0);
     String name = modNameNode.getTextContent();
 
-    Node modPackageIdNode = doc.getElementsByTagName("packageId").item(0);
-    String modPacakgeId = modPackageIdNode.getTextContent();
+    // Read packageId directly under ModMetaData so a dependency's packageId
+    // cannot accidentally be used as this mod's ID.
+    String modPackageId = getDirectChildText(doc.getDocumentElement(), "packageId");
 
     List<String> dependencies = new ArrayList<>();
     NodeList modDependencyList = doc.getElementsByTagName("modDependencies");
@@ -38,7 +39,18 @@ public class modUtil {
     } else {
         System.out.println("No dependencies detected (" + name + ")");
     }
-    return new ModData(name, modPacakgeId, dependencies);
+    return new ModData(name, modPackageId, dependencies);
+    }
+
+    private static String getDirectChildText(Element parent, String tagName) {
+        NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            if (child instanceof Element element && element.getTagName().equals(tagName)) {
+                return element.getTextContent().trim();
+            }
+        }
+        return null;
     }
 
     public static Document readXML(Path modPath) throws Exception{
