@@ -4,7 +4,6 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -27,25 +26,10 @@ public class Main {
                     }
                 }
 
-                Map<String, ModData> modsById = new HashMap<>();
-                for (ModData mod : allMods) {
-                    if (mod.packageId() == null || mod.packageId().isBlank()) {
-                        System.out.println("Cannot index mod without a package ID: " + mod.name());
-                        continue;
-                    }
+                Map<String, ModData> modsById = modUtil.sortMods(allMods);
 
-                    ModData previous = modsById.putIfAbsent(mod.packageId(), mod);
-                    if (previous != null) {
-                        throw new IllegalStateException(
-                            "Duplicate package ID '" + mod.packageId() + "' found for '"
-                                + previous.name() + "' and '" + mod.name() + "'"
-                        );
-                    }
-                }
-
-                System.out.println("Indexed " + modsById.size() + " mods by package ID.");
-                System.out.println(allMods);
-                System.out.println(modsById);
+                System.out.printf("Loaded %d mods; indexed %d by package ID.%n",
+                    allMods.size(), modsById.size());
 
         } catch (Exception e){
             e.printStackTrace();
