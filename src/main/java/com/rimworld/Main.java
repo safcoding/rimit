@@ -25,9 +25,6 @@ public class Main {
                         allMods.add(mod);
                     }
                 }
-
-                Map<String, ModData> modsById = modUtil.sortMods(allMods);
-
                 System.out.printf("Loaded %d mods; indexed %d by package ID.%n",
                     allMods.size(), modsById.size());
 
