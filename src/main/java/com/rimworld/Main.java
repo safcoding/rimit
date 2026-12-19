@@ -24,8 +24,14 @@ public class Main {
                     allMods.add(mod);
                 }
             }
-            System.out.printf("Loaded %d mods; indexed %d by package ID.%n",
-                    allMods.size(), modsById.size());
+            List<ModData> sortedMods = modUtil.sortMods(allMods);
+
+            System.out.printf("%nMod load order (%d mods)%n", sortedMods.size());
+            System.out.println("------------------------------");
+            for (int i = 0; i < sortedMods.size(); i++) {
+                ModData mod = sortedMods.get(i);
+                System.out.printf("%3d. %s [%s]%n", i + 1, mod.name(), mod.packageId());
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -39,13 +45,13 @@ public class Main {
  * a. name ✅
  * b. description (optional) -> did packageId
  * c. dependencies to load before ✅
- * 
+ *
  * 2. put the objects in an array? is an array suitable?
  * a. Make it go thru the mod folder ✅
  * b. Make an Arraylist to store modlist ✅
- * 
+ *
  * 2a. configure maven for this project ✅
- * 
+ *
  * 3. sort?
  * ?. i have no idea how they sort the mods rn
  * kahns algorithgm to sort (partial pair?)
