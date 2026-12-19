@@ -18,7 +18,7 @@ import org.w3c.dom.NodeList;
 
 import com.rimworld.data.ModData;
 
-public class modUtil {
+public class ModUtil {
 
     public static ModData getMod(Document doc) {
         Node modNameNode = doc.getElementsByTagName("name").item(0);
@@ -54,7 +54,7 @@ public class modUtil {
     }
 
     public static List<ModData> sortMods(List<ModData> allMods) {
-        Map<String, ModData> modsById = appendMap(allMods);
+        Map<String, ModData> modsById = indexMods(allMods);
 
         Map<String, Integer> unmetDependenciesCount = new HashMap<>();
         Map<String, List<String>> modsWaitingOn = new HashMap<>();
@@ -111,13 +111,11 @@ public class modUtil {
         return sortedMods;
     }
 
-    private static Map<String, ModData> appendMap(List<ModData> allMods) {
-        int modsWithoutPackageId = 0;
+    private static Map<String, ModData> indexMods(List<ModData> allMods) {
         Map<String, ModData> modsById = new HashMap<>();
 
         for (ModData mod : allMods) {
             if (mod.packageId() == null || mod.packageId().isBlank()) {
-                modsWithoutPackageId++;
                 continue;
             }
             ModData previous = modsById.putIfAbsent(mod.packageId(), mod);
@@ -127,7 +125,6 @@ public class modUtil {
                                 + previous.name() + "' and '" + mod.name() + "'");
             }
         }
-        System.out.printf("%d mods without package Ids", modsWithoutPackageId);
         return modsById;
     }
 

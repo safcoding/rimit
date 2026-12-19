@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.rimworld.data.ModData;
-import com.rimworld.utils.modUtil;
+import com.rimworld.utils.ModUtil;
 
 public class Main {
     public static void main(String[] args) {
@@ -20,11 +20,11 @@ public class Main {
                 Path aboutXml = modFolder.resolve("About").resolve("About.xml");
 
                 if (Files.exists(aboutXml)) {
-                    ModData mod = modUtil.getMod(modUtil.readXML(aboutXml));
+                    ModData mod = ModUtil.getMod(ModUtil.readXML(aboutXml));
                     allMods.add(mod);
                 }
             }
-            List<ModData> sortedMods = modUtil.sortMods(allMods);
+            List<ModData> sortedMods = ModUtil.sortMods(allMods);
 
             System.out.printf("%nMod load order (%d mods)%n", sortedMods.size());
             System.out.println("------------------------------");
