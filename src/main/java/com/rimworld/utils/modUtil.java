@@ -1,10 +1,12 @@
 package com.rimworld.utils;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -34,8 +36,7 @@ public class modUtil {
 
             for (int i = 0; i < liList.getLength(); i++) {
                 Element liElement = (Element) liList.item(i);
-                NodeList dependencyIdNodeList = liElement.getElementsByTagName("packageId");
-                String packageId = dependencyIdNodeList.item(0).getTextContent().trim();
+                String packageId = liElement.getTextContent().trim();
                 dependencies.add(packageId);
             }
         }
@@ -52,24 +53,13 @@ public class modUtil {
         return doc;
     }
 
-    /*
-     * 1. Set up: For each mod, count its dependencies. Also record which mods
-     * depend on it.
-     * 2. Process: Put zero-dependency mods in the queue. Take one out, append it to
-     * the sorted list, then reduce the counts of the mods that depend on it. When
-     * one of those counts reaches zero, add that mod to the queue.
-     * For example, if A has no dependencies, B depends on A, and C depends on B,
-     * the queue starts as [A]. Processing A makes B ready; processing B makes C
-     * ready.
-     * 
-     * Every mod taken out of the queue goes into the sorted list. The queue is for
-     * ready mods waiting to be processed; the sorted list is the result.
-     */
-    public static void sortMods(List<ModData> allMods) {
+    public static List<ModData> sortMods(List<ModData> allMods) {
         Map<String, ModData> modsById = appendMap(allMods);
 
         Map<String, Integer> unmetDependenciesCount = new HashMap<>();
         Map<String, List<String>> modsWaitingOn = new HashMap<>();
+        Queue<String> readyMods = new ArrayDeque<>();
+        List<ModData> sortedMods = new ArrayList<>();
 
         for (String modId : modsById.keySet()) { // initialize every mod with a list of dependents and prerequisite mods
                                                  // needed
@@ -90,6 +80,35 @@ public class modUtil {
                 }
             }
         }
+
+        for (Map.Entry<String, Integer> mod : unmetDependenciesCount.entrySet()) {
+            Integer dependenciesLeft = mod.getValue();
+            String modId = mod.getKey();
+
+            if (dependenciesLeft == 0) {
+                readyMods.add(modId);
+            }
+        }
+
+        while (!readyMods.isEmpty()) {
+            String currentMod = readyMods.poll();
+
+            sortedMods.add(modsById.get(currentMod));
+            for (String waitingMod : modsWaitingOn.get(currentMod)) {
+                int count = unmetDependenciesCount.get(waitingMod);
+
+                unmetDependenciesCount.put(waitingMod, count - 1);
+
+                if (count - 1 == 0) {
+                    readyMods.add(waitingMod);
+                }
+            }
+        }
+        if (sortedMods.size() != modsById.size()) {
+            System.out.println("Dependency cycle may exist");
+        }
+
+        return sortedMods;
     }
 
     private static Map<String, ModData> appendMap(List<ModData> allMods) {
