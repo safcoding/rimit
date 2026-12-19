@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 
@@ -26,7 +27,7 @@ public class ModUtil {
 
         // Read packageId directly under ModMetaData so a dependency's packageId
         // cannot accidentally be used as this mod's ID.
-        String modPackageId = getDirectChildText(doc.getDocumentElement(), "packageId");
+        String modPackageId = getDirectChildText(doc.getDocumentElement(), "packageId").trim().toLowerCase(Locale.ROOT);
 
         List<String> dependencies = new ArrayList<>();
         NodeList modDependencyList = doc.getElementsByTagName("loadAfter");
@@ -36,7 +37,7 @@ public class ModUtil {
 
             for (int i = 0; i < liList.getLength(); i++) {
                 Element liElement = (Element) liList.item(i);
-                String packageId = liElement.getTextContent().trim();
+                String packageId = liElement.getTextContent().trim().toLowerCase(Locale.ROOT);
                 dependencies.add(packageId);
             }
         }
