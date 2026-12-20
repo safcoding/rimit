@@ -1,5 +1,6 @@
 package com.rimworld.utils;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -7,27 +8,41 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Queue;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
+import org.xml.sax.helpers.DefaultHandler;
 
+import com.rimworld.data.ErrorData;
 import com.rimworld.data.ModData;
 
 public class ModUtil {
 
-    public static ModData getMod(Document doc) {
-        Node modNameNode = doc.getElementsByTagName("name").item(0);
-        String name = modNameNode.getTextContent();
+    public static Optional<ModData> getMod(Document doc, Path file, List<ErrorData> errors) {
+        String name = getDirectChildText(doc.getDocumentElement(), "name");
+        if (name == null || name.isBlank()) {
+            errors.add(new ErrorData(file, "Unknown mod", "Missing mod name"));
+            return Optional.empty();
+        }
 
         // Read packageId directly under ModMetaData so a dependency's packageId
         // cannot accidentally be used as this mod's ID.
-        String modPackageId = getDirectChildText(doc.getDocumentElement(), "packageId").trim().toLowerCase(Locale.ROOT);
+        String modPackageId = getDirectChildText(doc.getDocumentElement(), "packageId");
+        if (modPackageId == null || modPackageId.isBlank()) {
+            errors.add(new ErrorData(file, name, "Missing package ID"));
+            return Optional.empty();
+        }
+        modPackageId = modPackageId.toLowerCase(Locale.ROOT);
 
         List<String> dependencies = new ArrayList<>();
         NodeList modDependencyList = doc.getElementsByTagName("loadAfter");
@@ -41,12 +56,23 @@ public class ModUtil {
                 dependencies.add(packageId);
             }
         }
-        return new ModData(name, modPackageId, dependencies);
+        return Optional.of(new ModData(name, modPackageId, dependencies));
     }
 
-    public static Document readXML(Path modPath) throws Exception {
+    public static Document readXML(Path modPath) throws ParserConfigurationException, IOException, SAXException {
         DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
+        dBuilder.setErrorHandler(new DefaultHandler() {
+            @Override
+            public void error(SAXParseException e) throws SAXException {
+                throw e;
+            }
+
+            @Override
+            public void fatalError(SAXParseException e) throws SAXException {
+                throw e;
+            }
+        });
 
         Document doc = dBuilder.parse(modPath.toFile());
         doc.getDocumentElement().normalize();
@@ -106,7 +132,7 @@ public class ModUtil {
             }
         }
         if (sortedMods.size() != modsById.size()) {
-            System.out.println("Dependency cycle may exist");
+            throw new IllegalStateException("Dependency cycle prevents sorting all mods");
         }
 
         return sortedMods;
